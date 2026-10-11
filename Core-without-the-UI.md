@@ -1,15 +1,59 @@
 # Core without the UI
 
-With only `renovo-core`, the host app (your app, the one that uses Renovo) draws every screen itself. Renovo still checks, downloads, verifies, and installs. Your screens read `Renovo.state` and call Renovo's actions. This page lists every state with what to show and which action fits, then gives two complete screens: one in Compose and one in Views. The README covers the [setup](https://github.com/lightine-io/renovo#c-your-own-screens-core-only).
+This page is for developers who use `renovo-core` without the update UI; at the end you know every state your own screens must handle, what to show for each one, and which action fits.
 
-`Renovo.state` is a `StateFlow<UpdateState>`: it always holds one value and tells you when it changes. It belongs to the whole process, so it survives rotation and you need no ViewModel for it.
+## What "core without the UI" means
+
+Renovo has two modules. `renovo-core` checks, downloads, verifies, and installs. `renovo-ui` adds the update UI, the ready-made screens. With `renovo-core` alone, the host app (your app, the one that uses Renovo) draws every screen itself. Renovo still does all the work. Your screens only do two things:
+
+1. **Read the update state**, `Renovo.state`, and show what it says.
+2. **Call Renovo's actions**, such as `Renovo.startDownload()`, when the user taps a button.
+
+## Why you would choose it
+
+- Your update screens must match your own design system, beyond what colors and texts can change.
+- You want the update offer somewhere else than a dialog, for example a row on your settings screen.
+- Your app does not use Compose and must not add it. `renovo-ui` is built with Compose; `renovo-core` is not.
+
+If none of these apply, the update UI is less work. See README [Path 1](https://github.com/lightine-io/renovo#path-1-ready-made-screens-in-a-compose-app) and [Path 2](https://github.com/lightine-io/renovo#path-2-ready-made-screens-in-an-xml-app).
+
+## How the update state works
+
+`Renovo.state` is a `StateFlow<UpdateState>`: it always holds one value, and it tells you when the value changes. It belongs to the whole process, so it survives rotation, and you need no ViewModel to keep it.
+
+The state moves like this, in words:
+
+1. **Start.** After `Renovo.init`, the state is `Idle`. Renovo checks the version file (the JSON document that describes the latest version), and the state is `Checking` while it does, as long as no update is known yet.
+2. **Nothing new.** The state becomes `UpToDate`.
+3. **Something new, optional.** By default Renovo downloads at once, in the background: `Downloading`. With `autoDownload = false` it stops at `Available` and waits for `Renovo.startDownload()`. A download that waits for an allowed network is `WaitingForNetwork`.
+4. **Downloaded and verified.** The state is `ReadyToInstall`. Your screen offers "Install", and `Renovo.installIfReady()` starts it.
+5. **First install only.** If the user has not allowed installs from the host app yet, the state is `PermissionNeeded`. The same call opens the Android setting.
+6. **Installing.** The state is `Installing` while Android's installer has the file. Android closes the host app, and the new version starts.
+7. **Something failed.** The state is `Failed`, with a reason. Show it only when the user started the action.
+8. **A forced update** (an update the user cannot postpone) replaces all of the above with one state, `Required`. Its `step` goes through the same stages.
+9. **A device that cannot install** gives `Unsupported`.
+
+Two guides turn this into complete, working screens:
+
+- [Your own screens with Jetpack Compose](Your-own-screens-with-Jetpack-Compose)
+- [Your own screens with XML layouts](Your-own-screens-with-XML-layouts)
+
+## The actions
+
+| Call | What it does |
+|---|---|
+| `Renovo.checkNow()` | Checks for a new version now. |
+| `Renovo.startDownload()` | Starts the download, or tries again after a failure. When the file is already verified, it starts the install. |
+| `Renovo.installIfReady()` | Installs the verified file after asking your `canInstallNow`. Opens the install setting when the permission is missing. |
+| `Renovo.useMobileDataOnce()` | Lets a waiting forced update download with mobile data, for this version only. |
+| `Renovo.addListener(listener)`, `Renovo.removeListener(listener)` | Calls a listener on the main thread with every state, for code without coroutines. |
 
 ## Every `UpdateState`
 
 | State | When you get there | What the user should see | Action |
 |---|---|---|---|
-| `Idle` | No check has succeeded since the process started, and no version information was saved from an earlier run. A background check that fails returns here too. It also stays `Idle` if Renovo could not read the installed version. | Nothing. | None. Renovo checks by itself when the process starts. |
-| `Checking` | A check runs and no update is known. | A spinner, only if the user tapped your "check for updates" button. | None. |
+| `Idle` | No check has succeeded since the process started, and nothing was saved from an earlier run. A failed background check returns here too. It also stays `Idle` if Renovo could not read the installed version. | Nothing. | None. Renovo checks by itself when the process starts. |
+| `Checking` | A check runs and no update is known. | A spinner, only if the user tapped your "Check for updates" button. | None. |
 | `UpToDate` | The version file names a version that is not newer than the installed one. Also right after an install succeeded. | "You have the latest version", only if the user asked. | `Renovo.checkNow()` for a manual check. |
 | `Available` | A newer optional version is known and not downloading. This happens with `autoDownload = false`, or after the user cancelled the download from its notification. | The version, size, and release notes, with an "Update" button. | `Renovo.startDownload()` |
 | `Downloading` | The APK is downloading. `userInitiated` is `true` when the user started it. | Progress, only when `userInitiated` is `true`. A background download stays silent. | None. Calling `Renovo.startDownload()` during a background download makes it the user's: it then runs with a progress notification. |
@@ -19,7 +63,7 @@ With only `renovo-core`, the host app (your app, the one that uses Renovo) draws
 | `Installing` | The file is with Android's installer. | Nothing of your own. Android shows its confirmation, or installs silently. | None. |
 | `Failed` | A check, download, verification, or install failed. | The reason, only when `userInitiated` is `true`. | `Renovo.checkNow()` when `info` is `null` (a check failed), else `Renovo.startDownload()`. |
 | `Unsupported` | This device does not allow the host app to install updates, and no forced update is known. | Hide your update entry points. | None. Renovo tries again only after a different version of the host app is installed. |
-| `Required` | A forced update exists: one the user cannot postpone. | A screen that blocks the app. What it shows depends on `step`. | Depends on `step`, see below. |
+| `Required` | A forced update exists. | A screen that blocks the app. What it shows depends on `step`. | Depends on `step`, see below. |
 
 ## Every `UpdateStep` of a forced update
 
@@ -54,200 +98,24 @@ More on forced updates: [Forced updates](Forced-updates).
 
 A download the user cancels from its notification is not a failure. The state goes back to `Available` (or `Required` with `WaitingForUser`), and the download does not start again by itself.
 
-A helper for your own messages. The `when` has no `else`, so the compiler tells you when a future version adds a reason:
+## Without coroutines
+
+Use a listener instead of collecting the flow. Renovo calls it on the main thread, once with the current state when you add it, and after every change.
 
 ```kotlin
-fun messageFor(reason: FailureReason): String = when (reason) {
-    FailureReason.Network -> "No connection. Try again when you are online."
-    FailureReason.Parse -> "The update information could not be read. Try again later."
-    FailureReason.HashMismatch -> "The downloaded file did not pass the safety check. Nothing was changed."
-    FailureReason.SignatureMismatch -> "The downloaded file is from a different publisher. Nothing was changed."
-    FailureReason.NotNewer -> "The downloaded version is not newer than this one."
-    FailureReason.Storage -> "Not enough free space. Free some space and try again."
-    FailureReason.InstallRejected -> "Android rejected the install."
-    FailureReason.Cancelled -> "The install was cancelled."
+// Inside an activity. render() is your own function.
+private val listener = UpdateListener { state -> render(state) }
+
+override fun onStart() {
+    super.onStart()
+    Renovo.addListener(listener)
+}
+
+override fun onStop() {
+    Renovo.removeListener(listener)
+    super.onStop()
 }
 ```
-
-## Your own update screen in Compose
-
-The forced update replaces the app's content, so nothing behind it can be touched or reached by a screen reader. Optional updates show a small banner above the content.
-
-```kotlin
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.lightine.renovo.*
-
-@Composable
-fun UpdateGate(content: @Composable () -> Unit) {
-    val state by Renovo.state.collectAsStateWithLifecycle()
-    val current = state
-    if (current is UpdateState.Required) {
-        ForcedUpdate(current)
-    } else {
-        Column {
-            bannerFor(current)?.let { Banner(it) }
-            content()
-        }
-    }
-}
-
-private class BannerModel(val text: String, val button: String? = null, val onClick: () -> Unit = {})
-
-private fun bannerFor(state: UpdateState): BannerModel? = when (state) {
-    is UpdateState.Available -> BannerModel("Version ${state.info.versionName} is available.", "Update") { Renovo.startDownload() }
-    is UpdateState.Downloading -> BannerModel("Downloading the update...").takeIf { state.userInitiated }
-    is UpdateState.ReadyToInstall -> BannerModel("Version ${state.info.versionName} is ready to install.", "Install") {
-        Renovo.installIfReady()
-    }.takeIf { Renovo.config.canInstallNow() }
-    is UpdateState.PermissionNeeded -> BannerModel("Allow this app to install updates.", "Open settings") { Renovo.installIfReady() }
-    is UpdateState.Failed -> BannerModel(messageFor(state.reason), "Try again") {
-        if (state.info == null) Renovo.checkNow() else Renovo.startDownload()
-    }.takeIf { state.userInitiated }
-    UpdateState.Idle, UpdateState.Checking, UpdateState.UpToDate, UpdateState.Unsupported,
-    is UpdateState.WaitingForNetwork, is UpdateState.Installing, is UpdateState.Required -> null
-}
-
-@Composable
-private fun Banner(model: BannerModel) {
-    Card(Modifier.fillMaxWidth().padding(8.dp)) {
-        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(model.text, Modifier.weight(1f))
-            model.button?.let { TextButton(onClick = model.onClick) { Text(it) } }
-        }
-    }
-}
-
-@Composable
-private fun ForcedUpdate(state: UpdateState.Required) {
-    BackHandler {} // Back does nothing while the app is blocked.
-    Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("Update required", style = MaterialTheme.typography.headlineMedium)
-            Text("Version ${state.info.versionName} is needed to keep using the app.")
-            when (val step = state.step) {
-                UpdateStep.WaitingForUser -> Button(onClick = { Renovo.startDownload() }) { Text("Update now") }
-                is UpdateStep.Downloading -> {
-                    val total = step.progress.totalBytes
-                    if (total == null) {
-                        LinearProgressIndicator(Modifier.fillMaxWidth())
-                    } else {
-                        LinearProgressIndicator(progress = { step.progress.bytesDownloaded.toFloat() / total }, modifier = Modifier.fillMaxWidth())
-                    }
-                }
-                is UpdateStep.WaitingForNetwork -> {
-                    Text("Waiting for a network. The update starts when the device is online.")
-                    if (step.canUseMobileData) OutlinedButton(onClick = { Renovo.useMobileDataOnce() }) { Text("Download with mobile data") }
-                }
-                UpdateStep.PermissionNeeded -> Button(onClick = { Renovo.installIfReady() }) { Text("Open settings") }
-                UpdateStep.Installing -> LinearProgressIndicator(Modifier.fillMaxWidth())
-                is UpdateStep.Failed -> {
-                    Text(messageFor(step.reason))
-                    Button(onClick = { Renovo.startDownload() }) { Text("Try again") }
-                }
-                UpdateStep.Unsupported -> Text("This device does not allow the app to update itself. Ask whoever installed the app for the new version.")
-            }
-        }
-    }
-}
-```
-
-Use it around your content: `setContent { AppTheme { UpdateGate { AppContent() } } }`. Replacing the content drops its Compose state during a forced update. That is usually fine, because the user cannot use the app until the update is installed.
-
-## Your own update screen in Views
-
-The layout has the app's content in `R.id.content`, a banner (`R.id.banner` with `banner_text` and `banner_button`), and a full-screen, clickable overlay (`R.id.blocker` with `blocker_text`, `blocker_progress`, and `blocker_button`) that starts as `gone`.
-
-```kotlin
-import android.os.Bundle
-import android.view.View
-import android.widget.Button
-import android.widget.ProgressBar
-import android.widget.TextView
-import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.isVisible
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
-import io.lightine.renovo.*
-import kotlinx.coroutines.launch
-
-class MainActivity : AppCompatActivity() {
-    // Enabled only while a forced update blocks the app, so Back cannot leave the blocking screen.
-    private val blockBack = object : OnBackPressedCallback(false) {
-        override fun handleOnBackPressed() = Unit
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
-        onBackPressedDispatcher.addCallback(this, blockBack)
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) { Renovo.state.collect { render(it) } }
-        }
-    }
-
-    private fun render(state: UpdateState) {
-        val required = state as? UpdateState.Required
-        blockBack.isEnabled = required != null
-        findViewById<View>(R.id.blocker).isVisible = required != null
-        // Keeps a screen reader out of the app's content while it is blocked.
-        findViewById<View>(R.id.content).importantForAccessibility =
-            if (required != null) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
-        if (required != null) renderForced(required) else renderBanner(state)
-    }
-
-    private fun renderForced(state: UpdateState.Required) {
-        val step = state.step
-        val progress = findViewById<ProgressBar>(R.id.blocker_progress)
-        val total = (step as? UpdateStep.Downloading)?.progress?.totalBytes
-        progress.isVisible = step is UpdateStep.Downloading || step == UpdateStep.Installing
-        progress.isIndeterminate = total == null
-        if (step is UpdateStep.Downloading && total != null) progress.progress = (step.progress.bytesDownloaded * 100 / total).toInt()
-        val (text, label, action) = when (step) {
-            UpdateStep.WaitingForUser -> Triple("Version ${state.info.versionName} is needed.", "Update now") { Renovo.startDownload() }
-            is UpdateStep.WaitingForNetwork -> Triple("Waiting for a network.", if (step.canUseMobileData) "Download with mobile data" else null) { Renovo.useMobileDataOnce() }
-            UpdateStep.PermissionNeeded -> Triple("Allow this app to install updates.", "Open settings") { Renovo.installIfReady() }
-            is UpdateStep.Failed -> Triple(messageFor(step.reason), "Try again") { Renovo.startDownload() }
-            UpdateStep.Unsupported -> Triple("This device does not allow the app to update itself.", null) {}
-            is UpdateStep.Downloading, UpdateStep.Installing -> Triple("Updating...", null) {}
-        }
-        findViewById<TextView>(R.id.blocker_text).text = text
-        findViewById<Button>(R.id.blocker_button).apply {
-            isVisible = label != null
-            this.text = label
-            setOnClickListener { action() }
-        }
-    }
-
-    private fun renderBanner(state: UpdateState) {
-        val (text, label, action) = when {
-            state is UpdateState.Available -> Triple("Version ${state.info.versionName} is available.", "Update") { Renovo.startDownload() }
-            state is UpdateState.ReadyToInstall && Renovo.config.canInstallNow() -> Triple("Ready to install.", "Install") { Renovo.installIfReady() }
-            state is UpdateState.PermissionNeeded -> Triple("Allow this app to install updates.", "Open settings") { Renovo.installIfReady() }
-            state is UpdateState.Failed && state.userInitiated -> Triple(messageFor(state.reason), "Try again") {
-                if (state.info == null) Renovo.checkNow() else Renovo.startDownload()
-            }
-            else -> Triple(null, null) {}
-        }
-        findViewById<View>(R.id.banner).isVisible = text != null
-        findViewById<TextView>(R.id.banner_text).text = text
-        findViewById<Button>(R.id.banner_button).apply {
-            this.text = label
-            setOnClickListener { action() }
-        }
-    }
-}
-```
-
-Give the overlay `android:clickable="true"`, so touches do not reach the views below it. Without coroutines, use `Renovo.addListener` and `Renovo.removeListener` instead of the `collect` call.
 
 ## Process death and restarts
 

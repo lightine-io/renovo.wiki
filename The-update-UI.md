@@ -1,8 +1,41 @@
 # The update UI
 
-The update UI is the set of ready-made screens in the `renovo-ui` module: five dialogs for optional updates and one full screen for a forced update, an update the user cannot postpone. You add it with `RenovoUpdateHost` in a Compose app or `Renovo.attachUi(activity)` in a Views app, as the README shows in [use case a](https://github.com/lightine-io/renovo#a-update-ui-in-a-compose-app) and [use case b](https://github.com/lightine-io/renovo#b-update-ui-in-a-views-or-appcompat-app). This page describes what each screen does, how to theme it, and how to change its texts and icons.
+This page is for developers who use the ready-made screens of `renovo-ui`; at the end you know what each screen shows and when, and how to change its colors, texts, and icons.
 
-## The screens
+## What the update UI is
+
+The update UI is the set of ready-made screens in the `renovo-ui` module: five dialogs for optional updates and one full screen for a forced update, an update the user cannot postpone. The screens follow the update state by themselves. The host app (your app, the one that uses Renovo) adds them once and writes no other update code.
+
+## Why use it
+
+- **No screens to write.** Every state, every failure, the first-time install permission, and the forced update are covered.
+- **It works in Compose apps and in XML apps.** The screens are built with Compose, and an XML app needs no Compose code of its own.
+- **It handles the details**: English and Azerbaijani texts, keyboard and screen reader use, every window size, light and dark.
+
+Use your own screens instead when they must follow your own design beyond colors, texts, and icons. See [Your own screens with Jetpack Compose](Your-own-screens-with-Jetpack-Compose) or [Your own screens with XML layouts](Your-own-screens-with-XML-layouts).
+
+## How to add it
+
+Add `io.lightine.renovo:renovo-ui` and start Renovo with `Renovo.init` in your `Application` class, as the README shows in [Path 1](https://github.com/lightine-io/renovo#path-1-ready-made-screens-in-a-compose-app) and [Path 2](https://github.com/lightine-io/renovo#path-2-ready-made-screens-in-an-xml-app). Then add the update UI to each activity a user can stay in for long.
+
+**In a Compose app**, wrap your content in `RenovoUpdateHost`, inside your theme. **Example.** Replace `AppTheme` and `AppContent` with yours.
+
+```kotlin
+// In MainActivity.onCreate. Import io.lightine.renovo.ui.RenovoUpdateHost.
+setContent { AppTheme { RenovoUpdateHost { AppContent() } } }
+```
+
+**In an XML app**, call `Renovo.attachUi(this)` in `onCreate`, after `setContentView`. The activity must be a `ComponentActivity`; every `AppCompatActivity` is one.
+
+```kotlin
+// In MainActivity.onCreate. Import io.lightine.renovo.Renovo and io.lightine.renovo.ui.attachUi.
+setContentView(R.layout.activity_main)
+Renovo.attachUi(this)
+```
+
+Call it every time the activity is created, so the update UI comes back after a rotation. A second call for the same activity does nothing.
+
+## What each screen shows
 
 | Screen | Shows when | Content | Buttons |
 |---|---|---|---|
@@ -31,38 +64,10 @@ Details:
 | "Hide" | That download | The download ends. A download that waits for a network and then goes on stays hidden. |
 | "Close" | That failure | The state moves on from that failure. A new failure shows again. |
 
-- **"Until the process ends" is what the README calls "until the next app start".** Leaving the app and coming back does not end the process, so the choice usually holds. When Android ends the process, the dialog asks again.
+- **"The process ends" usually means the next app start.** Leaving the app and coming back does not end the process, so the choice usually holds. When Android ends the process, the dialog asks again.
 - **A newer version asks again**, because every choice is kept with its version code.
 - **Rotation, resizing, folding, and unfolding** never bring back a dialog the user put away, and never restart a download.
 - **Several activities share the choices.** The update UI appears only in the activity that resumed last and has `RenovoUpdateHost` or called `attachUi`. When the user opens a second activity, it does not show the dialog again.
-
-## Keyboard
-
-- When a dialog opens, its main button has the focus. Enter runs the main action, unless the user moved the focus to another button: then Enter presses that button.
-- Esc, Back, and a tap outside the dialog do the same as the dismiss button: "Later", "Hide", "Not now", "Cancel", or "Close".
-- On a window at least 840dp wide with a hardware keyboard attached, the "Update available" dialog shows a hint line: "Enter to update - Esc for later".
-- **The forced update screen ignores Esc, Back, and a tap outside.** When a step has a main button ("Update now", "Open settings", or "Try again"), that button takes the focus. The screen draws in its own window, so the focus cannot move to the host app behind it.
-
-## Screen readers
-
-- Headlines are marked as headings, so a screen reader can jump between them.
-- Icons are decoration and are not read. The text carries the meaning.
-- The progress bar announces "Download progress, 42 percent", rounded down, so it never says 100 before the end. When the size is unknown, or while installing, the bar is indeterminate.
-- "Reason: no connection" and "Installed 1.6.2" are each read as one phrase.
-- The forced update screen is a separate window, so a screen reader stays inside it.
-- Buttons are at least 48dp tall. With a large font size, buttons wrap to a second line and the text scrolls, so the buttons stay on screen.
-
-## Window sizes
-
-The layout follows the window width, never the device type. Nothing is locked to one orientation.
-
-| Window width | Dialogs | Forced update screen |
-|---|---|---|
-| Compact, below 600dp | The window width minus 24dp on each side. | One column. |
-| Medium, 600 to 839dp | 440dp wide. | One centered column, at most 420dp wide. |
-| Expanded, 840dp and wider | Up to 560dp wide. | Two columns: the picture beside a 480dp text column. |
-
-The permission step of the forced update screen has a tighter layout on a compact window that is less than 740dp tall, so "Open settings" fits without scrolling. Every screen keeps clear of the status bar, the navigation bar, display cutouts, and the on-screen keyboard.
 
 ## Theming
 
@@ -75,8 +80,9 @@ The update UI picks its colors by the first rule that applies:
 
 `attachUi` has no Compose theme to inherit, so it always starts at rule 2. `ui { themeMode }` is `ThemeMode.System` by default, which follows the device's dark mode. `ThemeMode.Light` and `ThemeMode.Dark` fix it.
 
+**Example.** Brand colors in an XML app, always light, no wallpaper colors. Replace the URL and the color with yours.
+
 ```kotlin
-// Brand colors in a Views app, always light, no wallpaper colors.
 // In Application.onCreate:
 Renovo.init(this) {
     versionUrl = "https://example.com/app/version.json"
@@ -94,6 +100,8 @@ The color roles the update UI uses, so you know what to set: `surfaceContainerHi
 ## Changing texts
 
 Every text is an Android string resource. Define a string with the same name in your app, and Android uses yours, because app resources take precedence over library resources. Keep the placeholders (`%1$s`, `%2$s`), and change every language you support, or those devices keep the original.
+
+**Example.** Replace the text with yours.
 
 ```xml
 <!-- res/values/strings.xml of the host app -->
@@ -128,7 +136,9 @@ The icons are vector drawables. Define a drawable with the same name in your app
 
 ## Adding a language
 
-Renovo ships English, the default, and Azerbaijani. A device in any other language sees English. To add a language, define every name from the table above in the host app's folder for that language, such as `res/values-de/strings.xml`:
+Renovo ships English, the default, and Azerbaijani. A device in any other language sees English. To add a language, define every name from the table above in the host app's folder for that language, such as `res/values-de/strings.xml`.
+
+**Example** for German. Replace the language folder and the texts with yours.
 
 ```xml
 <resources>
@@ -141,3 +151,33 @@ Renovo ships English, the default, and Azerbaijani. A device in any other langua
 Add the same language code to `releaseNotes` in the version file, so the release notes match. Renovo picks the release notes for the device language, then `en`, then the first entry.
 
 Resource names are not part of the checked public API. After you upgrade Renovo, compare your overrides with the library's `strings.xml`. See [Versioning policy](Versioning-policy).
+
+## Keyboard, screen readers, and window sizes
+
+### Keyboard
+
+- When a dialog opens, its main button has the focus. Enter runs the main action, unless the user moved the focus to another button: then Enter presses that button.
+- Esc, Back, and a tap outside the dialog do the same as the dismiss button: "Later", "Hide", "Not now", "Cancel", or "Close".
+- On a window at least 840dp wide with a hardware keyboard attached, the "Update available" dialog shows a hint line: "Enter to update - Esc for later".
+- **The forced update screen ignores Esc, Back, and a tap outside.** When a step has a main button ("Update now", "Open settings", or "Try again"), that button takes the focus. The screen draws in its own window, so the focus cannot move to the host app behind it.
+
+### Screen readers
+
+- Headlines are marked as headings, so a screen reader can jump between them.
+- Icons are decoration and are not read. The text carries the meaning.
+- The progress bar announces "Download progress, 42 percent", rounded down, so it never says 100 before the end. When the size is unknown, or while installing, the bar is indeterminate.
+- "Reason: no connection" and "Installed 1.6.2" are each read as one phrase.
+- The forced update screen is a separate window, so a screen reader stays inside it.
+- Buttons are at least 48dp tall. With a large font size, buttons wrap to a second line and the text scrolls, so the buttons stay on screen.
+
+### Window sizes
+
+The layout follows the window width, never the device type. Nothing is locked to one orientation.
+
+| Window width | Dialogs | Forced update screen |
+|---|---|---|
+| Compact, below 600dp | The window width minus 24dp on each side. | One column. |
+| Medium, 600 to 839dp | 440dp wide. | One centered column, at most 420dp wide. |
+| Expanded, 840dp and wider | Up to 560dp wide. | Two columns: the picture beside a 480dp text column. |
+
+The permission step of the forced update screen has a tighter layout on a compact window that is less than 740dp tall, so "Open settings" fits without scrolling. Every screen keeps clear of the status bar, the navigation bar, display cutouts, and the on-screen keyboard.

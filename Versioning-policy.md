@@ -1,6 +1,6 @@
 # Versioning policy
 
-This page says what a Renovo version number promises, what counts as a breaking change, and how to move the host app (your app, the one that uses Renovo) from one Renovo version to the next.
+This page is for developers who depend on Renovo and upgrade it; at the end you know what a Renovo version number promises, what counts as a breaking change, and how to move the host app (your app, the one that uses Renovo) from one Renovo version to the next.
 
 ## Semantic versioning
 
@@ -19,17 +19,19 @@ Renovo follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
 - Use the same version for both. If you declare only `renovo-ui`, it brings the matching `renovo-core` with it.
 - Do not mix versions, for example `renovo-ui` 1.3.0 with `renovo-core` 1.2.0. The two modules are tested only as a pair.
 
+**Example.** Replace `1.0.0` with the version you use.
+
 ```kotlin
 dependencies {
-    implementation("io.lightine.renovo:renovo-ui:0.1.0") // brings renovo-core 0.1.0
+    implementation("io.lightine.renovo:renovo-ui:1.0.0") // brings renovo-core 1.0.0
 }
 ```
 
-With a version catalog, declare one version and use it for both:
+With a version catalog, declare one version and use it for both. **Example.** Replace `1.0.0` with the version you use.
 
 ```toml
 [versions]
-renovo = "0.1.0"
+renovo = "1.0.0"
 
 [libraries]
 renovo-core = { module = "io.lightine.renovo:renovo-core", version.ref = "renovo" }
@@ -71,7 +73,7 @@ The changelog is `CHANGELOG.md` in the repository, in the [Keep a Changelog](htt
 2. **Raise the version** of both modules, or of `renovo-ui` alone if that is all you declare.
 3. **Build.** A compile error in a `when` over `UpdateState`, `UpdateStep`, or `FailureReason` means a new case. Decide what it shows.
 4. **Check your resource overrides.** Compare your `renovo_ui_` and `renovo_` strings and drawables with the library's `strings.xml` and drawables. A renamed resource silently falls back to the library's text.
-5. **Check the requirements.** A new release can raise the `compileSdk`, the Kotlin version, or the Compose version it needs. The README lists them under [Requirements](https://github.com/lightine-io/renovo#requirements).
+5. **Check the requirements.** A new release can raise the `compileSdk`, the Kotlin version, or the Compose version it needs. The README lists them under [Reference](https://github.com/lightine-io/renovo#reference).
 6. **Test one update end to end** on a device: install the old build of your app, publish a version file for the new build, and let Renovo install it.
 
 What you do not need to do:

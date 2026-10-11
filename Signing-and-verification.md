@@ -1,8 +1,12 @@
 # Signing and verification
 
-Before Renovo hands a downloaded APK to Android's installer, it checks the file itself. A file that fails a check is deleted and never installed, and the update state says which check failed. This page lists the checks, the failure each one reports, how to change your signing key without stranding users, and what Android and Google add on top.
+This page is for developers who sign and publish the host app's APKs; at the end you know what Renovo checks before an install, which failure each check reports, and how to change your signing key without stranding users.
 
-## What Renovo checks, in this order
+## What Renovo checks, and why
+
+Before Renovo hands a downloaded APK to Android's installer, it checks the file itself. A file that fails a check is deleted and never installed, and the update state says which check failed. These checks are why a compromised server cannot make Renovo install an APK from another publisher. Android and Google add checks of their own on top, described at the end of this page.
+
+## The checks, in this order
 
 | # | Check | Fails with |
 |---|---|---|
@@ -72,7 +76,7 @@ After `HashMismatch`, `SignatureMismatch`, or `NotNewer`, Renovo remembers the r
 Renovo installs through Android's package installer, from the foreground only.
 
 - **Permission.** The user must allow installs from the host app once. On Android 8 and later this is a per-app switch, "Install unknown apps". On Android 7 it is the device-wide "Unknown sources" setting. The update UI explains both.
-- **Confirmation.** Android shows its own confirmation screen. On Android 12 and later, Android may skip it for a self-update when its conditions hold. The README lists them under [Behavior per Android version](https://github.com/lightine-io/renovo#behavior-per-android-version).
+- **Confirmation.** Android shows its own confirmation screen. On Android 12 and later, Android may skip it for a self-update when its conditions hold. The README lists them under [Reference](https://github.com/lightine-io/renovo#reference).
 - **Data.** The update keeps the app's data, as any update with the same key does.
 
 ## Play Protect

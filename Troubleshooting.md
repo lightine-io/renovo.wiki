@@ -1,6 +1,8 @@
 # Troubleshooting
 
-Start here when an update does not arrive, does not install, or shows a reason you do not understand. **Turn on logging first** (see [Logs](#logs) at the end): most problems explain themselves in one log line. The host app is your app, the one that uses Renovo. The version file is the JSON document that describes the latest version.
+This page is for anyone whose update does not arrive, does not install, or shows a reason they do not understand; at the end you know the likely cause and the fix.
+
+**Turn on logging first** (see [Logs](#logs) at the end): most problems explain themselves in one log line. The host app is your app, the one that uses Renovo. The version file is the JSON document that describes the latest version.
 
 ## Symptoms at a glance
 
@@ -111,11 +113,13 @@ The reason is `FailureReason.NotNewer`. The version file announced a higher `ver
 
 ## Local update server on Android 17
 
-An app that targets Android 17 (API 37) or higher needs the `ACCESS_LOCAL_NETWORK` permission to reach a private address such as `192.168.1.20`. Without it, requests time out and Renovo reports `Network`. Declare the permission in the host app and request it at run time where Android asks for it. Renovo does not declare it, because public hosts do not need it. The README has the [details](https://github.com/lightine-io/renovo#known-limits).
+An app that targets Android 17 (API 37) or higher needs the `ACCESS_LOCAL_NETWORK` permission to reach a private address such as `192.168.1.20`. Without it, requests time out and Renovo reports `Network`. Declare the permission in the host app and request it at run time where Android asks for it. Renovo does not declare it, because public hosts do not need it. The README [Reference](https://github.com/lightine-io/renovo#reference) has the details.
 
 ## Logs
 
-Logging is off until you set a `logger` in `Renovo.init`:
+Logging is off until you set a `logger` in `Renovo.init`.
+
+**Example.** Replace `https://example.com/app/version.json` with the address of your version file.
 
 ```kotlin
 Renovo.init(this) {
@@ -124,7 +128,7 @@ Renovo.init(this) {
 }
 ```
 
-Then filter Logcat by the tag, for example with `adb logcat -s Renovo`. Each message is one English sentence, sometimes with an exception attached:
+Then filter Logcat by the tag, for example with `adb logcat -s Renovo`. Each message is one English sentence, sometimes with an exception attached. **Example** output:
 
 ```text
 D Renovo  : The version file request returned HTTP 404.

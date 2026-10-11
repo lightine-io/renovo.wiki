@@ -1,30 +1,50 @@
 # Renovo wiki
 
-Renovo is a Kotlin library that lets an Android app installed from an APK file, outside the Play Store, update itself. This wiki goes deeper than the README: how to host the version file, how the update state works when you draw your own screens, how the update UI behaves, and what to do when something goes wrong. Every page assumes you have read the [quick start](https://github.com/lightine-io/renovo#quick-start) and have Renovo running.
+This page is for anyone who wants to add Renovo to an app; at the end you know which guide fits your app and where to start.
 
-## Words used in this wiki
+## What Renovo is
+
+Renovo is a Kotlin library for Android apps that are installed from an APK file, outside the Play Store. With Renovo, such an app checks for a new version, downloads it, verifies it, and installs it by itself. You need no server logic: a small JSON file on any HTTPS host is enough.
+
+The README has the short path: [Choose your path](https://github.com/lightine-io/renovo#choose-your-path). This wiki has the long guides: one page per use case, with complete code, and the details behind each feature.
+
+## Four words used on every page
 
 - **Host app** - your app, the one that uses Renovo.
-- **Version file** - the small JSON document on your server that describes the latest version.
+- **Version file** - the small JSON document on your server that describes the latest version: its version code, its name, and where to download the APK.
 - **Forced update** - an update the user cannot postpone. The host app stays blocked until it is installed.
 - **Update UI** - the ready-made screens in the `renovo-ui` module: dialogs for optional updates and a full screen for forced updates.
 
-## Pages
+## Find your guide
 
-- [Hosting the version file](Hosting-the-version-file) - which HTTP headers matter, how resumed downloads work, redirects, caching, and a version source with a staged rollout on your own backend.
-- [Core without the UI](Core-without-the-UI) - every update state, step, and failure reason, with the right message and action, and complete screens of your own in Compose and in Views.
-- [The update UI](The-update-UI) - what each dialog and the forced update screen show, what the buttons remember, keyboard and screen reader use, window sizes, theming, and overriding texts and icons.
-- [Forced updates](Forced-updates) - `mandatory` versus `minSupportedVersionCode`, what the user sees step by step, networks, offline use, and when to use a forced update at all.
-- [Signing and verification](Signing-and-verification) - what Renovo checks before an install, which failure each check reports, how to rotate a signing key safely, Play Protect, and Google developer verification.
-- [Troubleshooting](Troubleshooting) - symptoms, causes, and fixes, and how to read Renovo's log.
-- [Versioning policy](Versioning-policy) - what a version number promises, what counts as a breaking change, and how to upgrade.
+| Your situation | Read this |
+|---|---|
+| You want ready-made screens, and your app uses Jetpack Compose. | README [Path 1](https://github.com/lightine-io/renovo#path-1-ready-made-screens-in-a-compose-app), then [The update UI](The-update-UI) |
+| You want ready-made screens, and your app uses XML layouts (Views). | README [Path 2](https://github.com/lightine-io/renovo#path-2-ready-made-screens-in-an-xml-app), then [The update UI](The-update-UI) |
+| You want to draw your own update screens in Jetpack Compose. | [Your own screens with Jetpack Compose](Your-own-screens-with-Jetpack-Compose) |
+| You want to draw your own update screens with XML layouts. | [Your own screens with XML layouts](Your-own-screens-with-XML-layouts) |
+| You want to know every update state before you design screens. | [Core without the UI](Core-without-the-UI) |
+| You need to put the version file online, or your backend should answer instead. | [Hosting the version file](Hosting-the-version-file) |
+| Old versions must stop working. | [Forced updates](Forced-updates) |
+| Your app uses Kotlin Multiplatform, Compose Multiplatform, Flutter, or React Native. | [Other stacks](Other-stacks) |
+| You change your signing key, or see "file is from a different publisher". | [Signing and verification](Signing-and-verification) |
+| Something does not work. | [Troubleshooting](Troubleshooting) |
+| You upgrade Renovo to a new version. | [Versioning policy](Versioning-policy) |
 
 ## Where to start
 
-- New to Renovo: follow the [quick start](https://github.com/lightine-io/renovo#quick-start) in the README, then read [Hosting the version file](Hosting-the-version-file).
-- Building your own screens: read [Core without the UI](Core-without-the-UI).
-- Something does not work: go to [Troubleshooting](Troubleshooting) and turn on logging first.
+1. **Pick a path** in the README: [Choose your path](https://github.com/lightine-io/renovo#choose-your-path). It gets Renovo running in a few lines.
+2. **Put the version file online.** [Hosting the version file](Hosting-the-version-file) shows how, step by step.
+3. **Go deeper** with the page from the table above that matches your app.
+4. **When something goes wrong**, turn on logging and open [Troubleshooting](Troubleshooting).
 
-The README stays the reference for the [version file format](https://github.com/lightine-io/renovo#the-version-file), every [setting](https://github.com/lightine-io/renovo#settings-reference), and the [update state reference](https://github.com/lightine-io/renovo#update-state-reference). The wiki links to it instead of repeating it.
+Every page stands on its own. You do not need to read another wiki page first.
+
+## Reference material
+
+The README holds the reference material, and the wiki links there instead of repeating it:
+
+- The fields of the version file: [Where the version information comes from](https://github.com/lightine-io/renovo#where-the-version-information-comes-from).
+- Every setting, state, step, and failure reason: [Reference](https://github.com/lightine-io/renovo#reference).
 
 Found a mistake on a page? Open an issue at [github.com/lightine-io/renovo/issues](https://github.com/lightine-io/renovo/issues).
