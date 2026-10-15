@@ -26,9 +26,7 @@ The README has the short path: [Choose your path](https://github.com/lightine-io
 | You want to know every update state before you design screens. | [Core without the UI](Core-without-the-UI) |
 | You need to put the version file online, or your backend should answer instead. | [Hosting the version file](Hosting-the-version-file) |
 | Old versions must stop working. | [Forced updates](Forced-updates) |
-| Your app uses React Native or Expo. | [React Native](React-Native) |
-| Your app uses Flutter. | [Flutter](Flutter) |
-| Your app uses Kotlin Multiplatform, Compose Multiplatform, or another cross-platform tool. | [Other stacks](Other-stacks) |
+| Your app uses Kotlin Multiplatform, Compose Multiplatform, Flutter, or React Native. | [Other stacks](Other-stacks) |
 | You change your signing key, or see "file is from a different publisher". | [Signing and verification](Signing-and-verification) |
 | Something does not work. | [Troubleshooting](Troubleshooting) |
 | You upgrade Renovo to a new version. | [Versioning policy](Versioning-policy) |
